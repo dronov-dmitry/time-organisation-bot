@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5.0">
+<meta name="description" content="YourTimeOrganizer — умный Telegram бот для планирования встреч, бронирования времени и синхронизации с Google Calendar.">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%236c5ce7'/%3E%3Ctext x='50' y='68' font-size='48' text-anchor='middle' fill='white'%3E📅%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%236c5ce7'/%3E%3Ctext x='50' y='68' font-size='48' text-anchor='middle' fill='white'%3E📅%3C/text%3E%3C/svg%3E">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "YourTimeOrganizer",
+  "description": "Telegram bot for scheduling meetings with calendar and Google Calendar sync",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "All",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "YourTimeOrganizer Team"
+  }
+}
+</script>
+
+<style>
+:root {
+  --bg: #f8f9fc;
+  --bg-secondary: #ffffff;
+  --text: #1a1a2e;
+  --text-secondary: #4a4a6a;
+  --accent: #6c5ce7;
+  --accent-light: #a29bfe;
+  --accent-gradient: linear-gradient(135deg, #6c5ce7, #a29bfe);
+  --glass-bg: rgba(255,255,255,0.7);
+  --glass-border: rgba(255,255,255,0.3);
+  --card-shadow: 0 8px 32px rgba(108,92,231,0.1);
+  --nav-bg: rgba(255,255,255,0.8);
+  --section-alt: #f0f1f8;
+  --success: #00b894;
+  --border: #e2e4ef;
+  --ff: 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif;
+  --max-w: 1200px;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+[data-theme=dark] {
+  --bg: #0f0f1a;
+  --bg-secondary: #1a1a2e;
+  --text: #e8e8f0;
+  --text-secondary: #b0b0c8;
+  --glass-bg: rgba(26,26,46,0.7);
+  --glass-border: rgba(255,255,255,0.08);
+  --card-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  --nav-bg: rgba(15,15,26,0.85);
+  --section-alt: #151525;
+  --border: #2a2a44;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg: #0f0f1a;--bg-secondary: #1a1a2e;--text: #e8e8f0;--text-secondary: #9a9ab0;
+    --glass-bg: rgba(26,26,46,0.7);--glass-border: rgba(255,255,255,0.08);
+    --card-shadow: 0 8px 32px rgba(0,0,0,0.3);--nav-bg: rgba(15,15,26,0.85);
+    --section-alt: #151525;--border: #2a2a44;
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--ff);background:var(--bg);color:var(--text);
+  line-height:1.6;overflow-x:hidden;transition:background .3s,color .3s;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+a{color:var(--accent);text-decoration:none}
+img{max-width:100%;height:auto;display:block}
+.container{width:100%;max-width:var(--max-w);margin:0 auto;padding:0 clamp(16px,4vw,24px)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Nav */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  background:var(--nav-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);transition:background .3s;
+}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+.nav-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.15rem;color:var(--text)}
+.nav-logo span{background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-links{display:none;gap:24px;align-items:center;list-style:none}
+.nav-links a{color:var(--text-secondary);font-size:.9rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--accent)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.lang-btn,.theme-btn{
+  background:none;border:1px solid var(--border);color:var(--text-secondary);
+  width:36px;height:36px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+  font-size:14px;transition:all .2s;position:relative;
+}
+.lang-btn:hover,.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.lang-dropdown{display:none;position:absolute;top:calc(100% + 8px);right:0;background:var(--bg-secondary);
+  border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;box-shadow:var(--card-shadow);z-index:1100;min-width:140px}
+.lang-dropdown.open{display:block}
+.lang-dropdown button{
+  display:block;width:100%;padding:10px 16px;border:none;background:none;
+  color:var(--text);cursor:pointer;font-size:.85rem;text-align:left;transition:background .2s;
+}
+.lang-dropdown button:hover{background:var(--section-alt)}
+.lang-dropdown button.active{color:var(--accent);font-weight:600}
+.cta-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--accent-gradient);color:#fff;border:none;
+  padding:12px 28px;border-radius:50px;font-size:.95rem;font-weight:600;
+  cursor:pointer;transition:transform .2s,box-shadow .2s;
+  max-width:100%;text-wrap:balance;
+}
+.cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(108,92,231,0.35)}
+.cta-btn:active{transform:translateY(0)}
+.cta-btn-outline{
+  background:transparent;border:2px solid var(--accent);color:var(--accent);
+}
+.cta-btn-outline:hover{background:var(--accent);color:#fff;box-shadow:0 8px 25px rgba(108,92,231,0.2)}
+
+/* Hero */
+.hero{
+  min-height:100vh;display:flex;align-items:center;padding:80px 0 60px;
+  position:relative;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+}
+.hero-bg .orb{
+  position:absolute;border-radius:50%;filter:blur(80px);opacity:.3;
+  animation:orbFloat 20s ease-in-out infinite;
+}
+.hero-bg .orb:nth-child(1){
+  width:400px;height:400px;background:var(--accent);
+  top:-10%;left:-10%;animation-delay:0s;
+}
+.hero-bg .orb:nth-child(2){
+  width:350px;height:350px;background:#a29bfe;
+  bottom:-15%;right:-10%;animation-delay:-7s;
+}
+.hero-bg .orb:nth-child(3){
+  width:250px;height:250px;background:#00b894;
+  top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-14s;opacity:.15;
+}
+@keyframes orbFloat{
+  0%,100%{transform:translate(0,0) scale(1)}
+  25%{transform:translate(30px,-40px) scale(1.05)}
+  50%{transform:translate(-20px,20px) scale(.95)}
+  75%{transform:translate(40px,30px) scale(1.02)}
+}
+.hero .container{position:relative;z-index:1}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:48px;align-items:center}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;background:var(--glass-bg);
+  backdrop-filter:blur(10px);border:1px solid var(--glass-border);
+  padding:6px 16px;border-radius:50px;font-size:.8rem;color:var(--text-secondary);
+  margin-bottom:20px;width:fit-content;
+}
+.hero-badge span{width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{
+  font-size:clamp(2rem,6vw,3.5rem);line-height:1.1;font-weight:800;
+  margin-bottom:16px;letter-spacing:-.02em;
+}
+.hero h1 span{background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{
+  font-size:clamp(1rem,2.5vw,1.2rem);color:var(--text-secondary);
+  max-width:520px;margin-bottom:32px;line-height:1.7;
+}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.hero-visual{
+  position:relative;display:flex;justify-content:center;align-items:center;
+}
+.hero-mockup{
+  width:100%;max-width:360px;border-radius:24px;
+  background:var(--glass-bg);backdrop-filter:blur(20px);
+  border:1px solid var(--glass-border);padding:20px;
+  box-shadow:0 20px 60px rgba(108,92,231,0.15);
+  transform:perspective(1000px) rotateY(-5deg) rotateX(2deg);
+  transition:transform .5s;
+}
+.hero-mockup:hover{transform:perspective(1000px) rotateY(0deg) rotateX(0deg)}
+.mockup-header{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.mockup-dots{display:flex;gap:6px}
+.mockup-dot{width:10px;height:10px;border-radius:50%}
+.mockup-dot:nth-child(1){background:#ff5f57}
+.mockup-dot:nth-child(2){background:#ffbd2e}
+.mockup-dot:nth-child(3){background:#28c840}
+.mockup-title{font-size:.85rem;font-weight:600;margin-left:8px;color:var(--text)}
+.mockup-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:.75rem;text-align:center}
+.mockup-cal .day{color:var(--text-secondary);font-weight:500;padding:4px 0}
+.mockup-cal .num{padding:6px 0;border-radius:8px;cursor:default;transition:background .2s}
+.mockup-cal .num:hover{background:var(--section-alt)}
+.mockup-cal .num.active{background:var(--accent);color:#fff;font-weight:600}
+.mockup-cal .num.today{background:var(--section-alt);font-weight:600}
+.mockup-events{margin-top:16px}
+.mockup-event{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:var(--radius-sm);background:var(--section-alt);margin-bottom:6px;
+  font-size:.8rem;
+}
+.mockup-event .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.mockup-event .name{color:var(--text);font-weight:500;flex:1}
+.mockup-event .time{color:var(--text-secondary);font-size:.7rem}
+
+/* Sections */
+.section{padding:80px 0}
+.section-alt{background:var(--section-alt)}
+.section-title{
+  font-size:clamp(1.5rem,4vw,2.2rem);font-weight:700;text-align:center;
+  margin-bottom:12px;
+}
+.section-sub{
+  text-align:center;color:var(--text-secondary);max-width:600px;margin:0 auto 48px;font-size:1.05rem;
+}
+
+/* Features */
+.features-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;
+}
+.feature-card{
+  background:var(--glass-bg);backdrop-filter:blur(10px);
+  border:1px solid var(--glass-border);border-radius:var(--radius);
+  padding:32px 28px;transition:transform .3s,box-shadow .3s;
+}
+.feature-card:hover{transform:translateY(-4px);box-shadow:var(--card-shadow)}
+@supports not (backdrop-filter: blur(10px)) {
+  .feature-card, .hero-mockup, .stat-card { background: var(--bg-secondary); }
+}
+.feature-icon{
+  width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+  font-size:24px;margin-bottom:16px;
+}
+.feature-card h3{font-size:1.15rem;font-weight:700;margin-bottom:8px}
+.feature-card p{color:var(--text-secondary);font-size:.9rem;line-height:1.6}
+
+/* How it works */
+.steps-grid{display:grid;grid-template-columns:1fr;gap:24px}
+@media(min-width:640px){.steps-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:900px){.steps-grid{grid-template-columns:repeat(4,1fr)}}
+.step-card{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius);padding:32px 24px;text-align:center;position:relative;
+  transition:transform .3s,box-shadow .3s;
+}
+.step-card:hover{transform:translateY(-3px);box-shadow:var(--card-shadow)}
+.step-num{
+  width:44px;height:44px;border-radius:50%;background:var(--accent-gradient);
+  color:#fff;display:grid;place-items:center;font-weight:700;font-size:1.1rem;
+  margin:0 auto 16px;
+}
+.step-card h3{font-size:1.05rem;font-weight:700;margin-bottom:8px}
+.step-card p{color:var(--text-secondary);font-size:.85rem;line-height:1.6}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+@media(min-width:640px){.stats-grid{grid-template-columns:repeat(4,1fr)}}
+.stat-card{
+  text-align:center;padding:24px 16px;border-radius:var(--radius);
+  background:var(--glass-bg);backdrop-filter:blur(10px);border:1px solid var(--glass-border);
+}
+.stat-num{font-size:clamp(1.5rem,4vw,2.5rem);font-weight:800;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{color:var(--text-secondary);font-size:.85rem;margin-top:4px}
+
+/* CTA */
+.cta-section{
+  text-align:center;padding:100px 0;
+  background:linear-gradient(135deg,var(--accent),#a29bfe);
+  color:#fff;border-radius:0;position:relative;overflow:hidden;
+}
+.cta-section::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  opacity:.5;
+}
+.cta-section .container{position:relative;z-index:1}
+.cta-section h2{font-size:clamp(1.5rem,4vw,2.5rem);font-weight:800;margin-bottom:16px}
+.cta-section p{font-size:1.1rem;opacity:.9;margin-bottom:32px;max-width:500px;margin-left:auto;margin-right:auto}
+.cta-section .cta-btn{background:#fff;color:var(--accent);font-size:1.05rem;padding:14px 36px}
+.cta-section .cta-btn:hover{box-shadow:0 8px 30px rgba(0,0,0,.2);transform:translateY(-3px)}
+
+/* Footer */
+footer{
+  padding:32px 0;border-top:1px solid var(--border);
+  text-align:center;color:var(--text-secondary);font-size:.85rem;
+}
+footer a{color:var(--accent)}
+.footer-links{display:flex;justify-content:center;gap:20px;margin-bottom:12px;flex-wrap:wrap}
+.footer-links a{color:var(--text-secondary);font-size:.85rem;transition:color .2s}
+.footer-links a:hover{color:var(--accent)}
+
+/* Animations */
+.fade-up{opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease}
+.fade-up.visible{opacity:1;transform:translateY(0)}
+.fade-left{opacity:0;transform:translateX(-30px);transition:opacity .6s ease,transform .6s ease}
+.fade-left.visible{opacity:1;transform:translateX(0)}
+.fade-right{opacity:0;transform:translateX(30px);transition:opacity .6s ease,transform .6s ease}
+.fade-right.visible{opacity:1;transform:translateX(0)}
+
+/* Mobile nav */
+.mobile-nav-toggle{
+  display:flex;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:4px;
+}
+.mobile-nav-toggle span{
+  display:block;width:24px;height:2px;background:var(--text);border-radius:2px;
+  transition:transform .3s,opacity .3s;
+}
+.mobile-nav-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.mobile-nav-toggle.open span:nth-child(2){opacity:0}
+.mobile-nav-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-menu{
+  display:none;position:fixed;top:64px;left:0;right:0;bottom:0;
+  background:var(--bg);z-index:999;padding:32px 20px;flex-direction:column;gap:16px;
+}
+.mobile-menu.open{display:flex}
+.mobile-menu a{
+  font-size:1.15rem;color:var(--text);font-weight:500;padding:12px 0;border-bottom:1px solid var(--border);
+}
+.mobile-menu .cta-btn{margin-top:16px;width:100%;justify-content:center}
+
+@media(min-width:768px){
+  .mobile-nav-toggle{display:none}
+  .mobile-menu{display:none!important}
+  .nav-links{display:flex}
+  .hero-grid{grid-template-columns:1fr 1fr}
+  .hero{min-height:auto;padding:120px 0 80px}
+  .hero-visual{justify-content:flex-end}
+}
+@media(min-width:1024px){
+  .nav-inner{height:72px}
+  .hero{padding:140px 0 100px}
+}
+</style>
+</head>
+<body>
+
+<nav role="navigation" aria-label="Main">
+  <div class="container nav-inner">
+    <a href="#" class="nav-logo"><span>📅 YourTimeOrganizer</span></a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#features" data-i18n="nav_features">Features</a></li>
+      <li><a href="#how" data-i18n="nav_how">How it Works</a></li>
+      <li><a href="#cta" data-i18n="nav_cta">Get Started</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">🌙</button>
+      <div style="position:relative">
+        <button class="lang-btn" id="langToggle" aria-label="Select language">🌐</button>
+        <div class="lang-dropdown" id="langDropdown" role="menu">
+          <button data-lang="en" role="menuitem">🇬🇧 English</button>
+          <button data-lang="ru" role="menuitem">🇷🇺 Русский</button>
+          <button data-lang="de" role="menuitem">🇩🇪 Deutsch</button>
+          <button data-lang="ua" role="menuitem">🇺🇦 Українська</button>
+        </div>
+      </div>
+      <button class="mobile-nav-toggle" id="mobileToggle" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#features" data-i18n="nav_features">Features</a>
+    <a href="#how" data-i18n="nav_how">How it Works</a>
+    <a href="#cta" data-i18n="nav_cta">Get Started</a>
+    <a href="#" class="cta-btn" data-i18n="hero_cta" id="mobileCta">Open in Telegram</a>
+  </div>
+</nav>
+
+<section class="hero" id="hero">
+  <div class="hero-bg"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-text">
+        <!-- <div class="hero-badge"><span></span> <span data-i18n="hero_badge">AI-Powered Scheduling</span></div> -->
+        <h1><span data-i18n="hero_title_line1">Schedule Smarter</span><br><span data-i18n="hero_title_line2">Your Time Organizer</span></h1>
+        <p data-i18n="hero_desc">YourTimeOrganizer — Telegram bot that revolutionizes the way you plan meetings. Real-time calendar, multi-timezone support, and seamless Google Calendar sync.</p>
+        <div class="hero-actions">
+          <a href="https://t.me/time_org_bot" class="cta-btn" target="_blank" rel="noopener">📱 <span data-i18n="hero_cta">Open in Telegram</span></a>
+          <a href="#features" class="cta-btn cta-btn-outline"><span data-i18n="hero_learn">Learn More</span> →</a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-mockup">
+          <div class="mockup-header">
+            <div class="mockup-dots"><span class="mockup-dot"></span><span class="mockup-dot"></span><span class="mockup-dot"></span></div>
+            <span class="mockup-title" data-i18n="mockup_title">📅 July 2026</span>
+          </div>
+          <div class="mockup-cal" id="mockupCal"></div>
+          <div class="mockup-events">
+            <div class="mockup-event"><span class="dot" style="background:#6c5ce7"></span><span class="name" data-i18n="mockup_ev1">Team Meeting</span><span class="time">10:00</span></div>
+            <div class="mockup-event"><span class="dot" style="background:#00b894"></span><span class="name" data-i18n="mockup_ev2">Client Call</span><span class="time">14:00</span></div>
+            <div class="mockup-event"><span class="dot" style="background:#fdcb6e"></span><span class="name" data-i18n="mockup_ev3">Design Review</span><span class="time">16:30</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <h2 class="section-title fade-up" data-i18n="features_title">Powerful Features</h2>
+    <p class="section-sub fade-up" data-i18n="features_sub">Everything you need to manage your time effectively</p>
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff">📅</div>
+        <h3 data-i18n="f1_title">Smart Calendar</h3>
+        <p data-i18n="f1_desc">Visual inline calendar with real-time availability. Pick dates and times with a single tap.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#00b894,#55efc4);color:#fff">🌍</div>
+        <h3 data-i18n="f2_title">Multi-Timezone</h3>
+        <p data-i18n="f2_desc">Automatic timezone conversion across 24 cities. Never miss a meeting across time zones.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#e17055,#fab1a0);color:#fff">🤖</div>
+        <h3 data-i18n="f3_title">Telegram Bot</h3>
+        <p data-i18n="f3_desc">Full-featured bot with inline keyboards, FSM-based booking flow, and instant notifications.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#0984e3,#74b9ff);color:#fff">☁️</div>
+        <h3 data-i18n="f4_title">Google Sync</h3>
+        <p data-i18n="f4_desc">Two-way synchronization with Google Calendar. Keep all your calendars in sync automatically.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#fdcb6e,#ffeaa7);color:#1a1a2e">⏰</div>
+        <h3 data-i18n="f5_title">Smart Reminders</h3>
+        <p data-i18n="f5_desc">Automatic notifications before meetings. Daily and weekly digests so you never forget.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#6c5ce7,#fd79a8);color:#fff">📊</div>
+        <h3 data-i18n="f6_title">Admin Panel</h3>
+        <p data-i18n="f6_desc">Full admin dashboard for user management, banning, and broadcasting messages.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="how">
+  <div class="container">
+    <h2 class="section-title fade-up" data-i18n="how_title">How It Works</h2>
+    <p class="section-sub fade-up" data-i18n="how_sub">Get started in 4 simple steps</p>
+    <div class="steps-grid">
+      <div class="step-card fade-up">
+        <div class="step-num">1</div>
+        <h3 data-i18n="s1_title">Open Bot</h3>
+        <p data-i18n="s1_desc">Start a chat with YourTimeOrganizer on Telegram and press /start.</p>
+      </div>
+      <div class="step-card fade-up">
+        <div class="step-num">2</div>
+        <h3 data-i18n="s2_title">Choose User</h3>
+        <p data-i18n="s2_desc">Select who you want to meet with from the user list or enter @username.</p>
+      </div>
+      <div class="step-card fade-up">
+        <div class="step-num">3</div>
+        <h3 data-i18n="s3_title">Pick Time</h3>
+        <p data-i18n="s3_desc">Browse available slots in the interactive calendar and pick the perfect time.</p>
+      </div>
+      <div class="step-card fade-up">
+        <div class="step-num">4</div>
+        <h3 data-i18n="s4_title">Confirm</h3>
+        <p data-i18n="s4_desc">Confirm the meeting. Both participants and admin get instant notifications.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card fade-up"><div class="stat-num" data-count="24">24</div><div class="stat-label" data-i18n="stat1">Time Zones</div></div>
+      <div class="stat-card fade-up"><div class="stat-num" data-count="99">99</div><div class="stat-label" data-i18n="stat2">% Uptime</div></div>
+      <div class="stat-card fade-up"><div class="stat-num" data-count="3">3</div><div class="stat-label" data-i18n="stat3">Cron Triggers</div></div>
+      <div class="stat-card fade-up"><div class="stat-num" data-count="1">1</div><div class="stat-label" data-i18n="stat4">Click Setup</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section" id="cta">
+  <div class="container">
+    <h2 class="fade-up" data-i18n="cta_title">Ready to Take Control of Your Time?</h2>
+    <p class="fade-up" data-i18n="cta_desc">Join thousands of users who organize their meetings smarter, faster, and more efficiently.</p>
+    <a href="https://t.me/time_org_bot" class="cta-btn fade-up" target="_blank" rel="noopener">📱 <span data-i18n="hero_cta">Open in Telegram</span></a>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-links">
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#how" data-i18n="nav_how">How it Works</a>
+      <a href="#cta" data-i18n="nav_cta">Get Started</a>
+    </div>
+    <p>&copy; 2026 <span data-i18n="footer_copy">YourTimeOrganizer. All rights reserved.</span></p>
+  </div>
+</footer>
+
+<script>
+const i18n = {
+  en: {
+    nav_features:'Features',nav_how:'How it Works',nav_cta:'Get Started',
+    hero_badge:'AI-Powered Scheduling',hero_title_line1:'Schedule Smarter',hero_title_line2:'Your Time Organizer',
+    hero_desc:'YourTimeOrganizer — Telegram bot that revolutionizes the way you plan meetings. Real-time calendar, multi-timezone support, and seamless Google Calendar sync.',
+    hero_cta:'Open in Telegram',hero_learn:'Learn More',
+    mockup_title:'📅 July 2026',mockup_ev1:'Team Meeting',mockup_ev2:'Client Call',mockup_ev3:'Design Review',
+    features_title:'Powerful Features',features_sub:'Everything you need to manage your time effectively',
+    f1_title:'Smart Calendar',f1_desc:'Visual inline calendar with real-time availability. Pick dates and times with a single tap.',
+    f2_title:'Multi-Timezone',f2_desc:'Automatic timezone conversion across 24 cities. Never miss a meeting across time zones.',
+    f3_title:'Telegram Bot',f3_desc:'Full-featured bot with inline keyboards, FSM-based booking flow, and instant notifications.',
+    f4_title:'Google Sync',f4_desc:'Two-way synchronization with Google Calendar. Keep all your calendars in sync automatically.',
+    f5_title:'Smart Reminders',f5_desc:'Automatic notifications before meetings. Daily and weekly digests so you never forget.',
+    f6_title:'Admin Panel',f6_desc:'Full admin dashboard for user management, banning, and broadcasting messages.',
+    how_title:'How It Works',how_sub:'Get started in 4 simple steps',
+    s1_title:'Open Bot',    s1_desc:'Start a chat with YourTimeOrganizer on Telegram and press /start.',
+    s2_title:'Choose User',s2_desc:'Select who you want to meet with from the user list or enter @username.',
+    s3_title:'Pick Time',s3_desc:'Browse available slots in the interactive calendar and pick the perfect time.',
+    s4_title:'Confirm',s4_desc:'Confirm the meeting. Both participants and admin get instant notifications.',
+    stat1:'Time Zones',stat2:'Uptime',stat3:'Cron Triggers',stat4:'Click Setup',
+    cta_title:'Ready to Take Control of Your Time?',
+    cta_desc:'Join thousands of users who organize their meetings smarter, faster, and more efficiently.',
+    footer_copy:'YourTimeOrganizer. All rights reserved.',
+  },
+  ru: {
+    nav_features:'Возможности',nav_how:'Как работает',nav_cta:'Начать',
+    hero_badge:'Умное планирование',hero_title_line1:'Планируйте умнее',hero_title_line2:'Ваш Органайзер Времени',
+    hero_desc:'YourTimeOrganizer — Telegram бот, который меняет подход к планированию встреч. Календарь в реальном времени, поддержка часовых поясов и синхронизация с Google Calendar.',
+    hero_cta:'Открыть в Telegram',hero_learn:'Узнать больше',
+    mockup_title:'📅 Июль 2026',mockup_ev1:'Командная встреча',mockup_ev2:'Звонок клиенту',mockup_ev3:'Ревью дизайна',
+    features_title:'Мощные возможности',features_sub:'Всё необходимое для эффективного управления временем',
+    f1_title:'Умный календарь',f1_desc:'Визуальный календарь с доступностью в реальном времени. Выбирайте даты и время одним нажатием.',
+    f2_title:'Часовые пояса',f2_desc:'Автоматическая конвертация между 24 городами. Никогда не опаздывайте на跨-часовые встречи.',
+    f3_title:'Telegram бот',f3_desc:'Полнофункциональный бот с инлайн-клавиатурами, FSM-процессом бронирования и мгновенными уведомлениями.',
+    f4_title:'Google синхронизация',f4_desc:'Двусторонняя синхронизация с Google Календарём. Все календари всегда актуальны.',
+    f5_title:'Умные напоминания',f5_desc:'Автоматические уведомления перед встречами. Ежедневные и еженедельные дайджесты.',
+    f6_title:'Панель админа',f6_desc:'Полная панель управления пользователями, банами и рассылкой сообщений.',
+    how_title:'Как это работает',how_sub:'Начните за 4 простых шага',
+    s1_title:'Откройте бота',    s1_desc:'Начните чат с YourTimeOrganizer в Telegram и нажмите /start.',
+    s2_title:'Выберите',s2_desc:'Выберите пользователя из списка или введите @username.',
+    s3_title:'Выберите время',s3_desc:'Просмотрите доступные слоты в интерактивном календаре и выберите время.',
+    s4_title:'Подтвердите',s4_desc:'Подтвердите встречу. Оба участника и администратор получат уведомления.',
+    stat1:'Часовых поясов',stat2:'Времени работы',stat3:'Cron задач',stat4:'Клик для старта',
+    cta_title:'Готовы управлять своим временем?',
+    cta_desc:'Присоединяйтесь к тысячам пользователей, которые планируют встречи умнее, быстрее и эффективнее.',
+    footer_copy:'YourTimeOrganizer. Все права защищены.',
+  },
+  de: {
+    nav_features:'Funktionen',nav_how:'So funktioniert\'s',nav_cta:'Loslegen',
+    hero_badge:'KI-gestützte Terminplanung',hero_title_line1:'Planen Sie intelligenter',hero_title_line2:'Ihr Zeitplaner',
+    hero_desc:'YourTimeOrganizer — ein Telegram-Bot, der die Art und Weise, wie Sie Meetings planen, revolutioniert. Echtzeit-Kalender, Multi-Zeitzonen-Unterstützung und nahtlose Google Kalender-Synchronisation.',
+    hero_cta:'In Telegram öffnen',hero_learn:'Mehr erfahren',
+    mockup_title:'📅 Juli 2026',mockup_ev1:'Team Meeting',mockup_ev2:'Kundenanruf',mockup_ev3:'Design Review',
+    features_title:'Leistungsstarke Funktionen',features_sub:'Alles, was Sie für effektives Zeitmanagement brauchen',
+    f1_title:'Intelligenter Kalender',f1_desc:'Visueller Inline-Kalender mit Echtzeit-Verfügbarkeit. Wählen Sie Daten und Zeiten mit einem Fingertipp.',
+    f2_title:'Multi-Zeitzone',f2_desc:'Automatische Zeitzonenumrechnung in 24 Städten. Verpassen Sie nie wieder ein Meeting über Zeitzonen hinweg.',
+    f3_title:'Telegram Bot',f3_desc:'Voll ausgestatteter Bot mit Inline-Tastaturen, FSM-Buchungsablauf und sofortigen Benachrichtigungen.',
+    f4_title:'Google Sync',f4_desc:'Zwei-Wege-Synchronisation mit Google Kalender. Alle Kalender immer aktuell.',
+    f5_title:'Intelligente Erinnerungen',f5_desc:'Automatische Benachrichtigungen vor Meetings. Tägliche und wöchentliche Zusammenfassungen.',
+    f6_title:'Admin-Panel',f6_desc:'Vollständiges Admin-Dashboard für Benutzerverwaltung, Sperren und Rundsenden von Nachrichten.',
+    how_title:'So funktioniert\'s',how_sub:'Starten Sie in 4 einfachen Schritten',
+    s1_title:'Bot öffnen',    s1_desc:'Starten Sie einen Chat mit YourTimeOrganizer in Telegram und drücken Sie /start.',
+    s2_title:'Benutzer wählen',s2_desc:'Wählen Sie einen Benutzer aus der Liste oder geben Sie @username ein.',
+    s3_title:'Zeit wählen',s3_desc:'Durchsuchen Sie verfügbare Slots im interaktiven Kalender und wählen Sie die perfekte Zeit.',
+    s4_title:'Bestätigen',s4_desc:'Bestätigen Sie das Meeting. Beide Teilnehmer und der Admin erhalten sofort Benachrichtigungen.',
+    stat1:'Zeitzonen',stat2:'Betriebszeit',stat3:'Cron-Jobs',stat4:'Klick-Setup',
+    cta_title:'Bereit, die Kontrolle über Ihre Zeit zu übernehmen?',
+    cta_desc:'Schließen Sie sich Tausenden von Benutzern an, die ihre Meetings intelligenter, schneller und effizienter organisieren.',
+    footer_copy:'YourTimeOrganizer. Alle Rechte vorbehalten.',
+  },
+  ua: {
+    nav_features:'Можливості',nav_how:'Як це працює',nav_cta:'Почати',
+    hero_badge:'Розумне планування',hero_title_line1:'Плануйте розумніше',hero_title_line2:'Ваш Органайзер Часу',
+    hero_desc:'YourTimeOrganizer — Telegram бот, який змінює підхід до планування зустрічей. Календар у реальному часі, підтримка часових поясів та синхронізація з Google Calendar.',
+    hero_cta:'Відкрити в Telegram',hero_learn:'Дізнатись більше',
+    mockup_title:'📅 Липень 2026',mockup_ev1:'Командна зустріч',mockup_ev2:'Дзвінок клієнту',mockup_ev3:'Рев\'ю дизайну',
+    features_title:'Потужні можливості',features_sub:'Все необхідне для ефективного управління часом',
+    f1_title:'Розумний календар',f1_desc:'Візуальний календар із доступністю в реальному часі. Обирайте дати та час одним натисканням.',
+    f2_title:'Часові пояси',f2_desc:'Автоматична конвертація між 24 містами. Ніколи не запізнюйтесь на зустрічі в різних часових поясах.',
+    f3_title:'Telegram бот',f3_desc:'Повнофункціональний бот з інлайн-клавіатурами, FSM-процесом бронювання та миттєвими сповіщеннями.',
+    f4_title:'Google синхронізація',f4_desc:'Двостороння синхронізація з Google Календарем. Всі календарі завжди актуальні.',
+    f5_title:'Розумні нагадування',f5_desc:'Автоматичні сповіщення перед зустрічами. Щоденні та щотижневі дайджести.',
+    f6_title:'Панель адміністратора',f6_desc:'Повна панель управління користувачами, банами та розсилкою повідомлень.',
+    how_title:'Як це працює',how_sub:'Почніть за 4 простих кроки',
+    s1_title:'Відкрийте бота',    s1_desc:'Почніть чат із YourTimeOrganizer в Telegram та натисніть /start.',
+    s2_title:'Оберіть',s2_desc:'Оберіть користувача зі списку або введіть @username.',
+    s3_title:'Оберіть час',s3_desc:'Перегляньте доступні слоти в інтерактивному календарі та оберіть час.',
+    s4_title:'Підтвердьте',s4_desc:'Підтвердьте зустріч. Обидва учасники та адміністратор отримають сповіщення.',
+    stat1:'Часових поясів',stat2:'Часу роботи',stat3:'Cron завдань',stat4:'Клік для старту',
+    cta_title:'Готові керувати своїм часом?',
+    cta_desc:'Приєднуйтесь до тисяч користувачів, які планують зустрічі розумніше, швидше та ефективніше.',
+    footer_copy:'YourTimeOrganizer. Всі права захищені.',
+  }
+};
+
+let currentLang = null;
+const SUPPORTED = ['en','ru','de','ua'];
+const STORAGE_KEY = 'yto_lang';
+
+function detectLang(){
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if(stored && SUPPORTED.includes(stored)) return stored;
+  const browser = (navigator.language||navigator.userLanguage||'en').slice(0,2);
+  return SUPPORTED.includes(browser) ? browser : 'en';
+}
+
+function setLang(lang, persist=true){
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  if(persist) localStorage.setItem(STORAGE_KEY, lang);
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    const translation = i18n[lang]?.[key];
+    if(translation){
+      if(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'){
+        el.placeholder = translation;
+      } else {
+        el.textContent = translation;
+      }
+    }
+  });
+  // Update lang button
+  document.querySelectorAll('.lang-dropdown button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+  document.getElementById('langToggle').textContent =
+    lang === 'en' ? '🇬🇧' : lang === 'ru' ? '🇷🇺' : lang === 'de' ? '🇩🇪' : '🇺🇦';
+}
+
+// Theme
+function getTheme(){
+  const stored = localStorage.getItem('yto_theme');
+  if(stored === 'dark'||stored === 'light') return stored;
+  return window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+}
+function setTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('yto_theme', theme);
+  document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+document.getElementById('themeToggle').addEventListener('click',()=>{
+  const cur = document.documentElement.getAttribute('data-theme');
+  setTheme(cur === 'dark' ? 'light' : 'dark');
+});
+const initTheme = getTheme();
+setTheme(initTheme);
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{
+  if(!localStorage.getItem('yto_theme')) setTheme(e.matches?'dark':'light');
+});
+
+// Lang UI
+document.getElementById('langToggle').addEventListener('click',()=>{
+  document.getElementById('langDropdown').classList.toggle('open');
+});
+document.querySelectorAll('.lang-dropdown button').forEach(btn => {
+  btn.addEventListener('click',()=>{
+    document.getElementById('langDropdown').classList.remove('open');
+    setLang(btn.dataset.lang);
+  });
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#langToggle')&&!e.target.closest('.lang-dropdown')){
+    document.getElementById('langDropdown').classList.remove('open');
+  }
+});
+
+// Init lang
+setLang(detectLang());
+
+// Mobile nav
+document.getElementById('mobileToggle').addEventListener('click',()=>{
+  document.getElementById('mobileToggle').classList.toggle('open');
+  document.getElementById('mobileMenu').classList.toggle('open');
+});
+document.getElementById('mobileMenu').querySelectorAll('a').forEach(a=>{
+  a.addEventListener('click',()=>{
+    document.getElementById('mobileToggle').classList.remove('open');
+    document.getElementById('mobileMenu').classList.remove('open');
+  });
+});
+
+// Intersection Observer - scroll animations
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    }
+  });
+},{threshold:.1});
+document.querySelectorAll('.fade-up,.fade-left,.fade-right').forEach(el=>observer.observe(el));
+
+// Mockup calendar
+(function renderMockupCal(){
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
+  const today = now.getDate();
+  const weekDays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+  let html = weekDays.map(d => `<div class="day">${d}</div>`).join('');
+  for(let i=0; i<firstDay; i++) html += '<div></div>';
+  for(let d=1; d<=daysInMonth; d++){
+    const isActive = d === 15;
+    const isToday = d === today;
+    const cls = isActive ? 'num active' : isToday ? 'num today' : 'num';
+    html += `<div class="${cls}">${d}</div>`;
+  }
+  document.getElementById('mockupCal').innerHTML = html;
+})();
+
+// Counter animation
+const counterObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      const el = entry.target;
+      const target = parseInt(el.dataset.count);
+      if(target && !el.dataset.animated){
+        el.dataset.animated = 'true';
+        const duration = 1500;
+        const start = performance.now();
+        function animate(now){
+          const progress = Math.min((now-start)/duration,1);
+          el.textContent = Math.floor(progress*target);
+          if(progress<1) requestAnimationFrame(animate);
+          else el.textContent = target + (el.closest('.stat-card')?.querySelector('[data-i18n=stat2]') ? '%' : '');
+        }
+        requestAnimationFrame(animate);
+      }
+    }
+  });
+},{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>counterObserver.observe(el));
+</script>
+</body>
+</html>
